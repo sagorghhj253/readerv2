@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Processing</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="phone">
+  <div class="content">
+    <div class="processing-wrap">
+      <div class="processing-title">Processing data</div>
+      <div class="dots">. . . . . . . .</div>
+      <div class="timer mono" id="timer">0.0s</div>
+    </div>
+    <div class="footnote">Please wait, it required few second</div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script>
+  const startTime = performance.now();
+  const timerEl = document.getElementById('timer');
+  const timerInterval = setInterval(() => {
+    timerEl.textContent = ((performance.now() - startTime) / 1000).toFixed(1) + 's';
+  }, 100);
+
+  async function run() {
+    const dataUrl = localStorage.getItem(STORAGE_KEYS.PENDING_TEST_IMAGE);
+    const testNo = localStorage.getItem(STORAGE_KEYS.PENDING_TEST_NO);
+
+    if (!dataUrl) {
+      window.location.href = 'page5.html';
+      return;
+    }
+
+    const analysis = await analyzeImageDataUrl(dataUrl);
+    const curve = getJSON(STORAGE_KEYS.CALIB_CURVE, null);
+
+    let concentration = null;
+    if (curve) {
+      concentration = inverse4PL(curve, analysis.yellow);
+    }
+    const classification = concentration !== null ? classify(concentration) : null;
+
+    setJSON(STORAGE_KEYS.LAST_TEST_RESULT, {
+      testNo, analysis, concentration, classification, image: dataUrl
+    });
+
+    localStorage.removeItem(STORAGE_KEYS.PENDING_TEST_IMAGE);
+    localStorage.removeItem(STORAGE_KEYS.PENDING_TEST_NO);
+
+    const elapsed = performance.now() - startTime;
+    const remaining = Math.max(0, 1200 - elapsed);
+    setTimeout(() => {
+      clearInterval(timerInterval);
+      window.location.href = 'page7.html';
+    }, remaining);
+  }
+
+  run();
+</script>
+</body>
+</html>

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calibration Mode</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="phone">
+  <div class="titlebar">Calibration Mode</div>
+  <div class="content">
+
+    <label class="field-label" for="conc">Set standard concentration</label>
+    <div class="field-row">
+      <input type="number" id="conc" step="any" min="0" placeholder="0.0">
+      <span class="unit">Ug/mL</span>
+    </div>
+
+    <div id="status" class="muted"></div>
+
+    <button class="btn" id="captureBtn">Capture</button>
+    <button class="btn" id="uploadBtn">Upload</button>
+
+    <input type="file" accept="image/*" capture="environment" id="captureInput" class="hidden-input">
+    <input type="file" accept="image/*" id="uploadInput" class="hidden-input">
+
+    <div id="errorMsg" class="warn" style="display:none;"></div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script>
+  const points = getJSON(STORAGE_KEYS.CALIB_POINTS, []);
+  document.getElementById('status').textContent =
+    points.length > 0
+      ? points.length + ' standard(s) collected so far. At least ' + MIN_POINTS_FOR_CURVE + ' are needed for a curve.'
+      : 'No standards collected yet. At least ' + MIN_POINTS_FOR_CURVE + ' are recommended for a reliable curve.';
+
+  document.getElementById('captureBtn').onclick = () => document.getElementById('captureInput').click();
+  document.getElementById('uploadBtn').onclick = () => document.getElementById('uploadInput').click();
+
+  function handleFile(file) {
+    const concInput = document.getElementById('conc');
+    const conc = parseFloat(concInput.value);
+    const errorMsg = document.getElementById('errorMsg');
+
+    if (isNaN(conc) || conc < 0) {
+      errorMsg.textContent = 'Please enter a valid standard concentration first.';
+      errorMsg.style.display = 'block';
+      return;
+    }
+    errorMsg.style.display = 'none';
+
+    readFileAsDataURL(file).then((dataUrl) => {
+      setJSON(STORAGE_KEYS.PENDING_CALIB_CONC, conc);
+      try {
+        localStorage.setItem(STORAGE_KEYS.PENDING_CALIB_IMAGE, dataUrl);
+      } catch (e) {
+        errorMsg.textContent = 'Image too large to process on this device. Try a smaller photo.';
+        errorMsg.style.display = 'block';
+        return;
+      }
+      window.location.href = 'page3.html';
+    });
+  }
+
+  document.getElementById('captureInput').onchange = (e) => {
+    if (e.target.files[0]) handleFile(e.target.files[0]);
+  };
+  document.getElementById('uploadInput').onchange = (e) => {
+    if (e.target.files[0]) handleFile(e.target.files[0]);
+  };
+</script>
+</body>
+</html>

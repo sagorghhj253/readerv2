@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Test Mode</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="phone">
+  <div class="titlebar">Test Mode</div>
+  <div class="content">
+
+    <label class="field-label" for="testNo">Set the test No:</label>
+    <div class="field-row">
+      <input type="text" id="testNo" placeholder="e.g. T-001">
+    </div>
+
+    <div id="curveWarn" class="warn" style="display:none;">
+      No calibration curve found yet. Results will show raw intensity only, with no concentration estimate.
+    </div>
+
+    <button class="btn" id="captureBtn">Capture</button>
+    <button class="btn" id="uploadBtn">Upload</button>
+
+    <input type="file" accept="image/*" capture="environment" id="captureInput" class="hidden-input">
+    <input type="file" accept="image/*" id="uploadInput" class="hidden-input">
+
+    <div id="errorMsg" class="warn" style="display:none;"></div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script>
+  const curve = getJSON(STORAGE_KEYS.CALIB_CURVE, null);
+  if (!curve) document.getElementById('curveWarn').style.display = 'block';
+
+  document.getElementById('captureBtn').onclick = () => document.getElementById('captureInput').click();
+  document.getElementById('uploadBtn').onclick = () => document.getElementById('uploadInput').click();
+
+  function handleFile(file) {
+    const testNo = document.getElementById('testNo').value.trim();
+    const errorMsg = document.getElementById('errorMsg');
+
+    if (!testNo) {
+      errorMsg.textContent = 'Please enter a test number first.';
+      errorMsg.style.display = 'block';
+      return;
+    }
+    errorMsg.style.display = 'none';
+
+    readFileAsDataURL(file).then((dataUrl) => {
+      try {
+        localStorage.setItem(STORAGE_KEYS.PENDING_TEST_NO, testNo);
+        localStorage.setItem(STORAGE_KEYS.PENDING_TEST_IMAGE, dataUrl);
+      } catch (e) {
+        errorMsg.textContent = 'Image too large to process on this device. Try a smaller photo.';
+        errorMsg.style.display = 'block';
+        return;
+      }
+      window.location.href = 'page6.html';
+    });
+  }
+
+  document.getElementById('captureInput').onchange = (e) => {
+    if (e.target.files[0]) handleFile(e.target.files[0]);
+  };
+  document.getElementById('uploadInput').onchange = (e) => {
+    if (e.target.files[0]) handleFile(e.target.files[0]);
+  };
+</script>
+</body>
+</html>

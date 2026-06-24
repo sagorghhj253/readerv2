@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calibration Complete</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="phone">
+  <div class="content">
+    <div class="complete-title">Calibration is<br>Completed</div>
+
+    <div class="summary-box" id="summary"></div>
+
+    <label class="field-label" for="cutoff">Positive / Negative cutoff (optional)</label>
+    <div class="field-row">
+      <input type="number" id="cutoff" step="any" min="0" placeholder="Ug/mL">
+      <span class="unit">Ug/mL</span>
+    </div>
+
+    <button class="btn" id="addAnother">Add Another Standard</button>
+    <button class="btn btn-green" id="nextBtn">Next &rarr;</button>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script>
+  const points = getJSON(STORAGE_KEYS.CALIB_POINTS, []);
+  const curve = getJSON(STORAGE_KEYS.CALIB_CURVE, null);
+  const last = getJSON(STORAGE_KEYS.LAST_CALIB_RESULT, null);
+
+  let html = '<div><strong>' + points.length + '</strong> standard(s) collected</div>';
+  if (last) {
+    html += '<div class="mono">Last: ' + last.conc + ' Ug/mL &rarr; yellow intensity ' + last.analysis.yellow.toFixed(2) + '</div>';
+  }
+  if (curve) {
+    html += '<div class="mono">4PL curve fitted &mdash; R&sup2; = ' + curve.rSquared.toFixed(4) + '</div>';
+  } else {
+    html += '<div class="warn">At least ' + MIN_POINTS_FOR_CURVE + ' standards are needed before a calibration curve can be fitted (currently ' + points.length + ').</div>';
+  }
+  document.getElementById('summary').innerHTML = html;
+
+  const existingCutoff = getJSON(STORAGE_KEYS.CALIB_CUTOFF, null);
+  if (existingCutoff !== null && existingCutoff !== undefined) {
+    document.getElementById('cutoff').value = existingCutoff;
+  }
+
+  document.getElementById('addAnother').onclick = () => {
+    window.location.href = 'page2.html';
+  };
+
+  document.getElementById('nextBtn').onclick = () => {
+    const cutoffVal = parseFloat(document.getElementById('cutoff').value);
+    if (!isNaN(cutoffVal)) setJSON(STORAGE_KEYS.CALIB_CUTOFF, cutoffVal);
+    window.location.href = 'page5.html';
+  };
+</script>
+</body>
+</html>
