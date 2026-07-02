@@ -22,9 +22,48 @@ const STORAGE_KEYS = {
   PENDING_CALIB_CONC: 'dsdna_pending_calib_conc',
   PENDING_TEST_IMAGE: 'dsdna_pending_test_image',
   PENDING_TEST_NO: 'dsdna_pending_test_no',
+  PENDING_TEST_WELL: 'dsdna_pending_test_well',
   LAST_CALIB_RESULT: 'dsdna_last_calib_result',
-  LAST_TEST_RESULT: 'dsdna_last_test_result'
+  LAST_TEST_RESULT: 'dsdna_last_test_result',
+  TEST_HISTORY: 'dsdna_test_history'
 };
+
+// ---------------------------------------------------------------------
+// Plate / well helpers
+// ---------------------------------------------------------------------
+
+const PLATE_ROWS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+const PLATE_COLS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+
+/**
+ * Returns the test history as an object keyed by well ID (e.g. "A1").
+ * Each value: { well, testNo, concentration, classification, yellow, timestamp }
+ */
+function getTestHistory() {
+  return getJSON(STORAGE_KEYS.TEST_HISTORY, {});
+}
+
+function saveWellResult(wellId, data) {
+  const history = getTestHistory();
+  history[wellId] = Object.assign({ well: wellId, timestamp: new Date().toISOString() }, data);
+  setJSON(STORAGE_KEYS.TEST_HISTORY, history);
+  return history;
+}
+
+/**
+ * Finds the first empty well (row-major, A1, A2, ... A12, B1, ...) that
+ * has not yet been used, for defaulting the well-picker on Test Mode.
+ */
+function firstEmptyWell() {
+  const history = getTestHistory();
+  for (const r of PLATE_ROWS) {
+    for (const c of PLATE_COLS) {
+      const id = r + c;
+      if (!history[id]) return id;
+    }
+  }
+  return 'A1';
+}
 
 function getJSON(key, fallback) {
   try {
